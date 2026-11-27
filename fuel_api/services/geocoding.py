@@ -9,6 +9,7 @@ invented.
 import csv
 import io
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -21,9 +22,12 @@ from fuel_api.services.fuel_data import US_STATES
 CENSUS_BATCH_URL = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
 CENSUS_ONELINE_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+PHOTON_URL = "https://photon.komoot.io/api/"
 BENCHMARK = "Public_AR_Current"
 TIMEOUT = (5, 20)
-BATCH_SIZE = 1000
+BATCH_SIZE = 200
+BATCH_RETRIES = 3
+BATCH_RETRY_DELAY_SECONDS = 2.0
 NOMINATIM_DELAY_SECONDS = 1.1
 
 STATE_NAMES = {
@@ -102,24 +106,32 @@ def geocode_stations(limit: int | None = None) -> dict:
         buffer = io.StringIO()
         writer = csv.writer(buffer, lineterminator="\n")
         for row in chunk:
+            # Census addressbatch requires separate address/city/state/zip
+            # columns; the supplied dataset has no zip, so the last is blank.
             writer.writerow([
-                row["id"],
-                f'{row["address"]}, {row["city"]}, {row["state"]}, USA',
+                row["id"], row["address"], row["city"], row["state"], "",
             ])
-        try:
-            response = requests.post(
-                CENSUS_BATCH_URL,
-                data={"benchmark": BENCHMARK},
-                files={"addressFile": ("addresses.csv", buffer.getvalue(), "text/csv")},
-                headers={"User-Agent": _user_agent()},
-                timeout=TIMEOUT,
-            )
-            response.raise_for_status()
-            results = parse_batch_response(response.text)
-        except Exception as exc:  # network/parse failure is cached per station
+        error = ""
+        for attempt in range(BATCH_RETRIES):
+            try:
+                response = requests.post(
+                    CENSUS_BATCH_URL,
+                    data={"benchmark": BENCHMARK},
+                    files={"addressFile": ("addresses.csv", buffer.getvalue(), "text/csv")},
+                    headers={"User-Agent": _user_agent()},
+                    timeout=TIMEOUT,
+                )
+                response.raise_for_status()
+                results = parse_batch_response(response.text)
+                break
+            except Exception as exc:  # transient network errors are retried
+                error = str(exc)[:500]
+                if attempt + 1 < BATCH_RETRIES:
+                    time.sleep(BATCH_RETRY_DELAY_SECONDS * (attempt + 1))
+        else:
             for row in chunk:
                 FuelStation.objects.filter(id=row["id"]).update(
-                    geocode_status="failed", geocode_error=str(exc)[:500]
+                    geocode_status="failed", geocode_error=error
                 )
             stats["failed"] += len(chunk)
             continue
@@ -155,19 +167,54 @@ def _state_from_address(address: dict) -> str:
     return ""
 
 
-def _nominatim(query: str) -> Location | None:
+def _throttle_public_geocoder():
+    """Photon and Nominatim ask callers to stay near one request per second."""
     global _last_nominatim_call
     wait = NOMINATIM_DELAY_SECONDS - (time.monotonic() - _last_nominatim_call)
     if wait > 0:
         time.sleep(wait)
     _last_nominatim_call = time.monotonic()
+
+
+def _photon(query: str) -> Location | None:
+    """Photon's free OSM search resolves city/state inputs without an API key."""
+    _throttle_public_geocoder()
+    response = requests.get(
+        PHOTON_URL,
+        params={"q": query, "limit": 1},
+        headers={"User-Agent": _user_agent()},
+        timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    features = response.json().get("features", [])
+    if not features:
+        return None
+    feature = features[0]
+    properties = feature.get("properties", {})
+    if str(properties.get("countrycode", "")).upper() != "US":
+        return None
+    state = _state_from_address(properties)
+    if not state:
+        return None
+    longitude, latitude = feature["geometry"]["coordinates"][:2]
+    display_name = ", ".join(filter(None, [
+        str(properties.get("name", "")), str(properties.get("city", "")), state,
+    ]))
+    return Location(
+        query=query,
+        display_name=display_name,
+        state=state,
+        latitude=float(latitude),
+        longitude=float(longitude),
+    )
+
+
+def _nominatim(query: str) -> Location | None:
+    _throttle_public_geocoder()
     response = requests.get(
         NOMINATIM_URL,
-        params={
-            "q": query, "format": "jsonv2", "addressdetails": 1,
-            "countrycodes": "us", "limit": 1,
-        },
-        headers={"User-Agent": _user_agent()},
+        params={"q": query, "format": "json", "limit": 1},
+        headers={"User-Agent": "SmartFuelRouteOptimizer/1.0"},
         timeout=TIMEOUT,
     )
     response.raise_for_status()
@@ -204,10 +251,11 @@ def geocode_location(query: str) -> Location:
         raise ValueError(cached.error or "Could not resolve location to a USA address")
 
     error = "Could not resolve location to a USA address"
+    census_query = re.sub(r",?\s*USA\s*$", "", query, flags=re.IGNORECASE).strip() or query
     try:
         response = requests.get(
             CENSUS_ONELINE_URL,
-            params={"address": query, "benchmark": BENCHMARK, "format": "json"},
+            params={"address": census_query, "benchmark": BENCHMARK, "format": "json"},
             headers={"User-Agent": _user_agent()},
             timeout=TIMEOUT,
         )
@@ -239,6 +287,25 @@ def geocode_location(query: str) -> Location:
             return location
     except Exception as exc:
         error = f"Census geocoder failed: {exc}"
+
+    try:
+        location = _photon(query)
+    except Exception as exc:
+        error = f"Photon geocoder failed: {exc}"
+    else:
+        if location:
+            GeocodedLocation.objects.update_or_create(
+                query=query,
+                defaults={
+                    "display_name": location.display_name,
+                    "state": location.state,
+                    "latitude": location.latitude,
+                    "longitude": location.longitude,
+                    "status": "matched",
+                    "error": "",
+                },
+            )
+            return location
 
     try:
         location = _nominatim(query)

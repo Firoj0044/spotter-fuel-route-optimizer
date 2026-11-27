@@ -2,8 +2,10 @@ from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
 
-from fuel_api.models import GeocodedLocation
-from fuel_api.services.geocoding import geocode_location, parse_batch_response
+from fuel_api.models import FuelStation, GeocodedLocation
+from fuel_api.services.geocoding import (
+    geocode_location, geocode_stations, parse_batch_response,
+)
 
 BATCH = (
     '"1","1 MAIN ST, SPRINGFIELD, IL, 62701","Match","Exact",'
@@ -20,6 +22,27 @@ class BatchParserTests(TestCase):
         self.assertEqual(results["1"]["status"], "matched")
         self.assertEqual(results["2"]["status"], "no_match")
         self.assertIsNone(results["2"]["latitude"])
+
+
+class StationBatchTests(TestCase):
+    def test_batch_input_uses_five_columns(self):
+        station = FuelStation.objects.create(
+            opis_id=1, name="Stop", address="MAIN ST", city="Springfield",
+            state="IL", rack_id="1", price_per_gallon=3.0,
+        )
+        response = MagicMock()
+        response.text = (
+            f'"{station.id}","MAIN ST, SPRINGFIELD, IL","Match","Non_Exact",'
+            '"MAIN ST, SPRINGFIELD, IL, 62701","-89.6,39.8","",""\n'
+        )
+        with patch("fuel_api.services.geocoding.requests.post", return_value=response) as post:
+            stats = geocode_stations()
+        self.assertEqual(stats["matched"], 1)
+        body = post.call_args.kwargs["files"]["addressFile"][1]
+        columns = next(iter(body.splitlines())).split(",")
+        self.assertEqual(len(columns), 5)
+        station.refresh_from_db()
+        self.assertEqual(station.latitude, 39.8)
 
 
 class GeocodeLocationTests(TestCase):
@@ -40,6 +63,25 @@ class GeocodeLocationTests(TestCase):
             self.assertEqual(cached.longitude, -87.62)
             self.assertEqual(get.call_count, 1)
         self.assertEqual(GeocodedLocation.objects.filter(status="matched").count(), 1)
+
+    def test_photon_fallback_matches_city(self):
+        census = MagicMock()
+        census.json.return_value = {"result": {"addressMatches": []}}
+        photon = MagicMock()
+        photon.json.return_value = {"features": [{
+            "properties": {
+                "name": "Chicago", "city": "Chicago", "state": "Illinois",
+                "countrycode": "US",
+            },
+            "geometry": {"coordinates": [-87.62, 41.88]},
+        }]}
+        with patch(
+            "fuel_api.services.geocoding.requests.get", side_effect=[census, photon]
+        ) as get:
+            location = geocode_location("Chicago, IL")
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(location.state, "IL")
+        self.assertEqual((location.latitude, location.longitude), (41.88, -87.62))
 
     def test_failure_is_cached(self):
         empty = MagicMock()
