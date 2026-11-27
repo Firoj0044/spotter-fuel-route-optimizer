@@ -232,11 +232,13 @@ def optimize_route(start_state, route_distance_miles, candidates) -> dict:
     # Full-precision leg breakdown. Displayed stop cards are rounded, so this
     # breakdown is what makes the total auditable against the CSV prices.
     breakdown = []
+    purchased_gallons = 0.0
     for position in range(len(chain) - 1):
         source = nodes[chain[position]]
         target = nodes[chain[position + 1]]
         leg_miles = target.along - source.along
         gallons = leg_miles / MILES_PER_GALLON
+        purchased_gallons += gallons
         breakdown.append({
             "segment": "departure" if position == 0 else "fuel_stop",
             "station_id": source.candidate.station_id if source.candidate else None,
@@ -246,10 +248,18 @@ def optimize_route(start_state, route_distance_miles, candidates) -> dict:
             "cost_usd": round(gallons * source.price, 6),
         })
 
+    consumed_gallons = distance / MILES_PER_GALLON
     return {
         "fuel_stops": fuel_stops,
         "cost_breakdown": breakdown,
-        "total_gallons": round(distance / MILES_PER_GALLON, 2),
+        "total_gallons": round(consumed_gallons, 2),
         "total_fuel_cost": round(costs[-1], 2),
         "max_leg_miles": MAX_RANGE_MILES,
+        # Explicit fuel accounting: the model starts empty and ends empty, so
+        # purchased and consumed are equal. Kept separate so the assumption is
+        # never silently conflated with a full-tank start.
+        "initial_fuel_gallons": 0.0,
+        "ending_fuel_gallons": round(purchased_gallons - consumed_gallons, 6),
+        "total_fuel_consumed_gallons": round(consumed_gallons, 6),
+        "total_fuel_purchased_gallons": round(purchased_gallons, 6),
     }

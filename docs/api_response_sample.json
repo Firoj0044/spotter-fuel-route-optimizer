@@ -160,10 +160,17 @@
   ],
   "total_gallons": 107.95,
   "total_fuel_cost": 334.53,
+  "fuel_accounting": {
+    "initial_fuel_gallons": 0.0,
+    "ending_fuel_gallons": 0.0,
+    "total_fuel_consumed_gallons": 107.951308,
+    "total_fuel_purchased_gallons": 107.951308
+  },
   "currency": "USD",
   "assumptions": [
-    "First-leg fuel is priced at the departure state median from the CSV.",
-    "At each stop the plan buys exactly the fuel needed for the next leg.",
-    "Range is capped at 500 miles (50 gallons at 10 MPG); total fuel equals miles / 10."
+    "Vehicle starts with 0 gallons and ends with 0 gallons; fuel for each leg is bought at the leg's source.",
+    "First-leg fuel is priced at the departure state median from the CSV because no origin station is supplied.",
+    "At each selected stop the plan buys exactly the fuel needed for the next leg; tank capacity is 50 gallons (500 miles at 10 MPG).",
+    "Total fuel consumed equals miles / 10; purchased fuel is tracked separately in fuel_accounting."
   ]
 }

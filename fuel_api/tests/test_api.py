@@ -60,6 +60,9 @@ class RouteApiTests(TestCase):
         self.assertEqual(data["currency"], "USD")
         self.assertEqual(data["fuel_stops"][0]["price_per_gallon"], 2.5)
         self.assertEqual(data["fuel_stops"][0]["gallons_required"], 40.0)
+        self.assertEqual(data["fuel_accounting"]["initial_fuel_gallons"], 0.0)
+        self.assertEqual(data["fuel_accounting"]["ending_fuel_gallons"], 0.0)
+        self.assertEqual(data["fuel_accounting"]["total_fuel_purchased_gallons"], 100.0)
         self.assertTrue(data["assumptions"])
 
     def test_missing_fields(self):

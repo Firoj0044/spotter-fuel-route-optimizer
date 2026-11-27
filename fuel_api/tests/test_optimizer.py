@@ -54,6 +54,10 @@ class OptimizerTests(TestCase):
         self.assertEqual(plan["fuel_stops"][0]["gallons_required"], 40.0)
         self.assertEqual(plan["fuel_stops"][0]["miles_from_previous_stop"], 200.0)
         self.assertEqual(plan["fuel_stops"][0]["miles_to_next_stop"], 400.0)
+        self.assertEqual(plan["initial_fuel_gallons"], 0.0)
+        self.assertEqual(plan["ending_fuel_gallons"], 0.0)
+        self.assertEqual(plan["total_fuel_consumed_gallons"], 100.0)
+        self.assertEqual(plan["total_fuel_purchased_gallons"], 100.0)
 
     def test_cost_breakdown_sums_to_total(self):
         plan = optimize_route(

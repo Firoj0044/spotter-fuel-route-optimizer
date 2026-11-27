@@ -84,10 +84,17 @@ class RouteApiView(APIView):
             "cost_breakdown": plan["cost_breakdown"],
             "total_gallons": plan["total_gallons"],
             "total_fuel_cost": plan["total_fuel_cost"],
+            "fuel_accounting": {
+                "initial_fuel_gallons": plan["initial_fuel_gallons"],
+                "ending_fuel_gallons": plan["ending_fuel_gallons"],
+                "total_fuel_consumed_gallons": plan["total_fuel_consumed_gallons"],
+                "total_fuel_purchased_gallons": plan["total_fuel_purchased_gallons"],
+            },
             "currency": "USD",
             "assumptions": [
-                "First-leg fuel is priced at the departure state median from the CSV.",
-                "At each stop the plan buys exactly the fuel needed for the next leg.",
-                "Range is capped at 500 miles (50 gallons at 10 MPG); total fuel equals miles / 10.",
+                "Vehicle starts with 0 gallons and ends with 0 gallons; fuel for each leg is bought at the leg's source.",
+                "First-leg fuel is priced at the departure state median from the CSV because no origin station is supplied.",
+                "At each selected stop the plan buys exactly the fuel needed for the next leg; tank capacity is 50 gallons (500 miles at 10 MPG).",
+                "Total fuel consumed equals miles / 10; purchased fuel is tracked separately in fuel_accounting.",
             ],
         })
