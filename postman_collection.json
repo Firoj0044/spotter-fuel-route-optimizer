@@ -1,0 +1,36 @@
+{
+  "info": {
+    "name": "Smart Fuel Route Optimizer",
+    "description": "POST /api/route/ demo requests for the Django coding assessment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://127.0.0.1:8000"}
+  ],
+  "item": [
+    {
+      "name": "Chicago to Houston - multiple fuel stops",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start_location\": \"Chicago, IL, USA\",\n  \"destination\": \"Houston, TX, USA\"\n}"
+        },
+        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]}
+      }
+    },
+    {
+      "name": "New York to Washington DC - short route",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start_location\": \"New York, NY, USA\",\n  \"destination\": \"Washington, DC, USA\"\n}"
+        },
+        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]}
+      }
+    }
+  ]
+}
