@@ -1,7 +1,4 @@
 import requests
-from django.core.cache import cache
-from django.http import HttpResponse
-from django.views import View
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -84,42 +81,13 @@ class RouteApiView(APIView):
                 "longitude": round(destination.longitude, 6),
             },
             "fuel_stops": plan["fuel_stops"],
+            "cost_breakdown": plan["cost_breakdown"],
             "total_gallons": plan["total_gallons"],
             "total_fuel_cost": plan["total_fuel_cost"],
             "currency": "USD",
             "assumptions": [
-                "The vehicle departs with a full 50-gallon tank.",
-                "Fuel used before the first stop is priced at the departure state median.",
-                "Each stop refills the tank; 10 MPG and a 500-mile range are enforced.",
+                "First-leg fuel is priced at the departure state median from the CSV.",
+                "At each stop the plan buys exactly the fuel needed for the next leg.",
+                "Range is capped at 500 miles (50 gallons at 10 MPG); total fuel equals miles / 10.",
             ],
         })
-
-
-class TileProxyView(View):
-    """Serve OSM tiles from this origin so the map works without CDN access."""
-
-    TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    USER_AGENT = "SmartFuelRouteOptimizer/1.0 (contact: hire@example.com)"
-    CACHE_SECONDS = 60 * 60 * 24 * 7
-
-    def get(self, request, z, x, y):
-        z, x, y = int(z), int(x), int(y)
-        if not (0 <= z <= 19 and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
-            return HttpResponse(status=404)
-        cache_key = f"osm-tile:{z}:{x}:{y}"
-        content = cache.get(cache_key)
-        if content is None:
-            try:
-                upstream = requests.get(
-                    self.TILE_URL.format(z=z, x=x, y=y),
-                    headers={"User-Agent": self.USER_AGENT},
-                    timeout=(5, 15),
-                )
-                upstream.raise_for_status()
-                content = upstream.content
-            except requests.RequestException:
-                return HttpResponse(status=502)
-            cache.set(cache_key, content, self.CACHE_SECONDS)
-        response = HttpResponse(content, content_type="image/png")
-        response["Cache-Control"] = f"public, max-age={self.CACHE_SECONDS}"
-        return response

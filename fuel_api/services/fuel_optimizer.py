@@ -229,8 +229,26 @@ def optimize_route(start_state, route_distance_miles, candidates) -> dict:
     if distance - nodes[path[-1] if path else 0].along > MAX_RANGE_MILES:
         raise NoFeasibleRouteError("Final leg exceeds the 500-mile range")
 
+    # Full-precision leg breakdown. Displayed stop cards are rounded, so this
+    # breakdown is what makes the total auditable against the CSV prices.
+    breakdown = []
+    for position in range(len(chain) - 1):
+        source = nodes[chain[position]]
+        target = nodes[chain[position + 1]]
+        leg_miles = target.along - source.along
+        gallons = leg_miles / MILES_PER_GALLON
+        breakdown.append({
+            "segment": "departure" if position == 0 else "fuel_stop",
+            "station_id": source.candidate.station_id if source.candidate else None,
+            "miles": round(leg_miles, 3),
+            "gallons": round(gallons, 6),
+            "price_per_gallon": round(source.price, 6),
+            "cost_usd": round(gallons * source.price, 6),
+        })
+
     return {
         "fuel_stops": fuel_stops,
+        "cost_breakdown": breakdown,
         "total_gallons": round(distance / MILES_PER_GALLON, 2),
         "total_fuel_cost": round(costs[-1], 2),
         "max_leg_miles": MAX_RANGE_MILES,

@@ -8,8 +8,11 @@ most cost-effective fuel stops under a 500-mile range at 10 MPG.
 - Latest stable Django (6.1 LTS line) + Django REST Framework
 - SQLite for local development; models are PostgreSQL-compatible
 - pandas for CSV cleanup, NumPy for vectorized geometry projection, requests for HTTP
-- Leaflet + OpenStreetMap tiles for the browser map; Leaflet assets are vendored
-  and tiles go through `/tiles/...` so the page needs no external CDN access
+- MapLibre GL JS with OpenFreeMap vector tiles (`https://tiles.openfreemap.org/styles/liberty`),
+  a free public service with no API key or registration; MapLibre assets are vendored.
+  Attribution: OpenFreeMap © OpenMapTiles, data from OpenStreetMap contributors.
+  OSM standard raster tiles are not used: their policy requires end-to-end Referer,
+  which a server-side proxy cannot provide.
 - Free APIs: US Census geocoder (addresses) and OSRM demo router (driving route)
 
 ## Setup

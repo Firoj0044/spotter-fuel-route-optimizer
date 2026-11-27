@@ -1,0 +1,169 @@
+{
+  "success": true,
+  "route": {
+    "distance_miles": 1079.5,
+    "duration_minutes": 1185.9,
+    "geometry": {
+      "type": "LineString",
+      "coordinate_count": 11344,
+      "first": [
+        -87.534067,
+        41.691563
+      ],
+      "last": [
+        -95.164479,
+        29.808149
+      ]
+    },
+    "provider": "cache:osrm"
+  },
+  "vehicle": {
+    "max_range_miles": 500,
+    "miles_per_gallon": 10,
+    "fuel_capacity_gallons": 50
+  },
+  "start": {
+    "query": "Chicago, IL, USA",
+    "display_name": "Champyon Taekwondo USA Inc., Chicago, IL",
+    "state": "IL",
+    "latitude": 41.691563,
+    "longitude": -87.534283
+  },
+  "destination": {
+    "query": "Houston, TX, USA",
+    "display_name": "Murphy USA, Houston, TX",
+    "state": "TX",
+    "latitude": 29.808063,
+    "longitude": -95.164476
+  },
+  "fuel_stops": [
+    {
+      "station_id": 60,
+      "name": "SAVE",
+      "address": "US-41 & SR-10",
+      "city": "Lake Village",
+      "state": "IN",
+      "latitude": 41.144877,
+      "longitude": -87.454366,
+      "price_per_gallon": 3.18,
+      "gallons_required": 21.88,
+      "miles_from_previous_stop": 49.2,
+      "miles_to_next_stop": 218.8,
+      "cost_usd": 69.54
+    },
+    {
+      "station_id": 409,
+      "name": "LITTLE NASHVILLE",
+      "address": "I-64, EXIT 50 & SR-127",
+      "city": "Nashville",
+      "state": "IL",
+      "latitude": 38.215091,
+      "longitude": -89.380017,
+      "price_per_gallon": 3.3,
+      "gallons_required": 29.28,
+      "miles_from_previous_stop": 218.8,
+      "miles_to_next_stop": 292.8,
+      "cost_usd": 96.58
+    },
+    {
+      "station_id": 6597,
+      "name": "DK #13904",
+      "address": "I-40 EXIT 233 & SR-261",
+      "city": "Palestine",
+      "state": "AR",
+      "latitude": 34.971935,
+      "longitude": -90.906496,
+      "price_per_gallon": 3.02,
+      "gallons_required": 23.0,
+      "miles_from_previous_stop": 292.8,
+      "miles_to_next_stop": 230.0,
+      "cost_usd": 69.36
+    },
+    {
+      "station_id": 7464,
+      "name": "RACETRAC #2641",
+      "address": "HWY 59 & FM 989",
+      "city": "Texarkana",
+      "state": "TX",
+      "latitude": 33.388264,
+      "longitude": -94.108998,
+      "price_per_gallon": 2.86,
+      "gallons_required": 6.66,
+      "miles_from_previous_stop": 230.0,
+      "miles_to_next_stop": 66.6,
+      "cost_usd": 19.04
+    },
+    {
+      "station_id": 7146,
+      "name": "Quiktrip #7906",
+      "address": "I-20, EXIT 617 & US-59",
+      "city": "Marshall",
+      "state": "TX",
+      "latitude": 32.53954,
+      "longitude": -94.34947,
+      "price_per_gallon": 2.84,
+      "gallons_required": 22.22,
+      "miles_from_previous_stop": 66.6,
+      "miles_to_next_stop": 222.2,
+      "cost_usd": 63.04
+    }
+  ],
+  "cost_breakdown": [
+    {
+      "segment": "departure",
+      "station_id": null,
+      "miles": 49.186,
+      "gallons": 4.918584,
+      "price_per_gallon": 3.449,
+      "cost_usd": 16.964195
+    },
+    {
+      "segment": "fuel_stop",
+      "station_id": 60,
+      "miles": 218.75,
+      "gallons": 21.875031,
+      "price_per_gallon": 3.179,
+      "cost_usd": 69.540723
+    },
+    {
+      "segment": "fuel_stop",
+      "station_id": 409,
+      "miles": 292.767,
+      "gallons": 29.276658,
+      "price_per_gallon": 3.299,
+      "cost_usd": 96.583694
+    },
+    {
+      "segment": "fuel_stop",
+      "station_id": 6597,
+      "miles": 230.011,
+      "gallons": 23.001096,
+      "price_per_gallon": 3.015667,
+      "cost_usd": 69.363646
+    },
+    {
+      "segment": "fuel_stop",
+      "station_id": 7464,
+      "miles": 66.627,
+      "gallons": 6.6627,
+      "price_per_gallon": 2.857333,
+      "cost_usd": 19.037551
+    },
+    {
+      "segment": "fuel_stop",
+      "station_id": 7146,
+      "miles": 222.172,
+      "gallons": 22.217241,
+      "price_per_gallon": 2.837333,
+      "cost_usd": 63.03771
+    }
+  ],
+  "total_gallons": 107.95,
+  "total_fuel_cost": 334.53,
+  "currency": "USD",
+  "assumptions": [
+    "First-leg fuel is priced at the departure state median from the CSV.",
+    "At each stop the plan buys exactly the fuel needed for the next leg.",
+    "Range is capped at 500 miles (50 gallons at 10 MPG); total fuel equals miles / 10."
+  ]
+}

@@ -55,6 +55,18 @@ class OptimizerTests(TestCase):
         self.assertEqual(plan["fuel_stops"][0]["miles_from_previous_stop"], 200.0)
         self.assertEqual(plan["fuel_stops"][0]["miles_to_next_stop"], 400.0)
 
+    def test_cost_breakdown_sums_to_total(self):
+        plan = optimize_route(
+            "IL", 1000.0, [candidate(1, 200.0, 2.5), candidate(2, 600.0, 2.0)]
+        )
+        self.assertEqual(len(plan["cost_breakdown"]), 3)
+        self.assertEqual(plan["cost_breakdown"][0]["segment"], "departure")
+        self.assertAlmostEqual(
+            sum(item["cost_usd"] for item in plan["cost_breakdown"]),
+            plan["total_fuel_cost"],
+            places=2,
+        )
+
     def test_every_leg_is_at_most_500_miles(self):
         plan = optimize_route(
             "IL", 1200.0, [candidate(1, 350.0, 2.5), candidate(2, 750.0, 2.5)]

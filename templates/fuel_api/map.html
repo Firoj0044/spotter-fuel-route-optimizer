@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smart Fuel Route Optimizer</title>
-  <link rel="stylesheet" href="/static/fuel_api/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/fuel_api/vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="/static/fuel_api/map.css">
 </head>
 <body>
@@ -23,12 +23,25 @@
       </label>
       <button type="submit">Plan route</button>
     </form>
-    <div id="status" aria-live="polite"></div>
-    <div id="summary"></div>
-    <div id="map"></div>
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <section id="summary-section" aria-label="Route summary">
+      <div id="summary" class="metrics"></div>
+    </section>
+
+    <div id="map" aria-label="Route map"></div>
+
+    <section id="stops-section" aria-labelledby="stops-heading">
+      <h2 id="stops-heading">Fuel stops</h2>
+      <div id="stop-cards" class="stop-grid"></div>
+    </section>
+
+    <footer>
+      Map: OpenFreeMap &copy; OpenMapTiles, data from OpenStreetMap contributors.
+      Routing: OSRM demo. Fuel prices: the supplied CSV dataset.
+    </footer>
   </main>
 
-  <script src="/static/fuel_api/vendor/leaflet/leaflet.js"></script>
-  <script src="/static/fuel_api/map.js"></script>
+  <script type="module" src="/static/fuel_api/map.js"></script>
 </body>
 </html>

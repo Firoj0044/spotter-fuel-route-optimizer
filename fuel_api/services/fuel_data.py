@@ -102,4 +102,6 @@ def median_price_for_state(state: str) -> float:
     row = StateFuelPrice.objects.filter(state=code).first()
     if row is None:
         row = StateFuelPrice.objects.filter(state="US").first()
-    return float(row.median_price) if row else 3.20
+    if row is None:
+        raise ValueError("No fuel price data is available in the database")
+    return float(row.median_price)
