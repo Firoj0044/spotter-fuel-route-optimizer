@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import requests
 from django.test import TestCase
@@ -83,6 +83,21 @@ class RouteApiTests(TestCase):
     def test_external_failure(self, _geocode):
         response = self.client.post("/api/route/", PAYLOAD, format="json")
         self.assertEqual(response.status_code, 502)
+
+    @patch("fuel_api.views.requests.get")
+    def test_tile_proxy_serves_png(self, get):
+        image = MagicMock()
+        image.content = b"\x89PNG\r\n\x1a\nfake"
+        image.raise_for_status.return_value = None
+        get.return_value = image
+        response = self.client.get("/tiles/4/3/6.png")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(response.content, image.content)
+        self.assertEqual(get.call_count, 1)
+
+    def test_tile_proxy_rejects_invalid_tile(self):
+        self.assertEqual(self.client.get("/tiles/4/99/6.png").status_code, 404)
 
     def test_map_page_and_root_redirect(self):
         self.assertEqual(self.client.get("/map/").status_code, 200)

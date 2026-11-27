@@ -8,7 +8,8 @@ most cost-effective fuel stops under a 500-mile range at 10 MPG.
 - Latest stable Django (6.1 LTS line) + Django REST Framework
 - SQLite for local development; models are PostgreSQL-compatible
 - pandas for CSV cleanup, NumPy for vectorized geometry projection, requests for HTTP
-- Leaflet + OpenStreetMap tiles for the browser map
+- Leaflet + OpenStreetMap tiles for the browser map; Leaflet assets are vendored
+  and tiles go through `/tiles/...` so the page needs no external CDN access
 - Free APIs: US Census geocoder (addresses) and OSRM demo router (driving route)
 
 ## Setup
