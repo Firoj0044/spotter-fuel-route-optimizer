@@ -1,0 +1,81 @@
+﻿section,metric,value,details
+totals,Total station records,7505,
+totals,Successfully geocoded (valid coords),4705,
+totals,Unmatched (no coords),2800,
+totals,Match rate %,62.69,
+totals,Verified / address-consistent,896,
+totals,Ambiguous / low-confidence matches,3809,
+totals,City/state consistency flags (subset of ambiguous),210,
+totals,Exact matches,84,
+totals,Invalid coordinates,0,
+totals,Duplicate coordinate pairs,668,
+totals,Records sharing duplicate coords,2501,
+by_status,ambiguous,3809,
+by_status,matched,896,
+by_status,no_match,2800,
+by_provider,(none),2800,
+by_provider,OpenStreetMap Overpass,3574,
+by_provider,US Census Batch,511,
+by_provider,US Census Batch (county_road),4,
+by_provider,US Census Batch (exit_city),7,
+by_provider,US Census Batch (highways_city),120,
+by_provider,US Census Batch (name_city),19,
+by_provider,US Census Batch (no_exit),82,
+by_provider,US Census Batch (normalized),191,
+by_provider,US Census Batch (reversed),56,
+by_provider,US Census Batch (state_highway),141,
+by_match_quality,(none),2800,
+by_match_quality,ambiguous,2762,
+by_match_quality,city_mismatch,210,
+by_match_quality,exact,84,
+by_match_quality,non_exact,837,
+by_match_quality,poi_exact,613,
+by_match_quality,poi_fuzzy,199,
+by_state,AL,119/170,70.0% geocoded
+by_state,AR,78/125,62.4% geocoded
+by_state,AZ,79/163,48.5% geocoded
+by_state,CA,9/16,56.2% geocoded
+by_state,CO,69/103,67.0% geocoded
+by_state,CT,7/27,25.9% geocoded
+by_state,DE,10/18,55.6% geocoded
+by_state,FL,163/220,74.1% geocoded
+by_state,GA,219/311,70.4% geocoded
+by_state,IA,170/233,73.0% geocoded
+by_state,ID,33/65,50.8% geocoded
+by_state,IL,494/748,66.0% geocoded
+by_state,IN,139/238,58.4% geocoded
+by_state,KS,43/132,32.6% geocoded
+by_state,KY,49/122,40.2% geocoded
+by_state,LA,82/196,41.8% geocoded
+by_state,MA,21/44,47.7% geocoded
+by_state,MD,38/64,59.4% geocoded
+by_state,ME,23/30,76.7% geocoded
+by_state,MI,206/327,63.0% geocoded
+by_state,MN,156/175,89.1% geocoded
+by_state,MO,125/250,50.0% geocoded
+by_state,MS,80/141,56.7% geocoded
+by_state,MT,20/44,45.5% geocoded
+by_state,NC,140/195,71.8% geocoded
+by_state,ND,34/59,57.6% geocoded
+by_state,NE,64/111,57.7% geocoded
+by_state,NH,14/23,60.9% geocoded
+by_state,NJ,55/112,49.1% geocoded
+by_state,NM,57/107,53.3% geocoded
+by_state,NV,42/71,59.2% geocoded
+by_state,NY,88/158,55.7% geocoded
+by_state,OH,155/263,58.9% geocoded
+by_state,OK,84/182,46.2% geocoded
+by_state,OR,8/29,27.6% geocoded
+by_state,PA,151/217,69.6% geocoded
+by_state,RI,1/2,50.0% geocoded
+by_state,SC,137/182,75.3% geocoded
+by_state,SD,33/62,53.2% geocoded
+by_state,TN,101/162,62.3% geocoded
+by_state,TX,554/790,70.1% geocoded
+by_state,UT,62/98,63.3% geocoded
+by_state,VA,143/205,69.8% geocoded
+by_state,VT,13/16,81.2% geocoded
+by_state,WA,48/97,49.5% geocoded
+by_state,WI,240/297,80.8% geocoded
+by_state,WV,19/39,48.7% geocoded
+by_state,WY,30/66,45.5% geocoded

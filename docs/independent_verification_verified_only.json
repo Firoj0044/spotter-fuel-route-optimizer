@@ -1,0 +1,119 @@
+{
+  "route_distance_miles": 1079.5130811063389,
+  "geometry_points": 11344,
+  "projection_points": 1419,
+  "projection_scale": 1.0017465160774541,
+  "verified_station_pool": 896,
+  "candidate_pool_in_bbox": 184,
+  "candidate_count_full_verified_set": 38,
+  "feasible_chains_to_destination": 269524178176,
+  "independent_min_cost": 326.87181237853486,
+  "api_chain_cost_recomputed": 326.87181237853486,
+  "api_total_cost": 326.87,
+  "independent_chosen_station_ids": [
+    7501,
+    3029,
+    7065,
+    6987,
+    7464
+  ],
+  "api_chosen_station_ids": [
+    7501,
+    3029,
+    7065,
+    6987,
+    7464
+  ],
+  "independent_legs": [
+    {
+      "from_station_id": null,
+      "to_station_id": 7501,
+      "miles": 9.022301,
+      "gallons": 0.90223,
+      "price": 3.449,
+      "cost": 3.111792
+    },
+    {
+      "from_station_id": 7501,
+      "to_station_id": 3029,
+      "miles": 141.784744,
+      "gallons": 14.178474,
+      "price": 3.399,
+      "cost": 48.192634
+    },
+    {
+      "from_station_id": 3029,
+      "to_station_id": 7065,
+      "miles": 49.555675,
+      "gallons": 4.955568,
+      "price": 3.229,
+      "cost": 16.001528
+    },
+    {
+      "from_station_id": 7065,
+      "to_station_id": 6987,
+      "miles": 316.269072,
+      "gallons": 31.626907,
+      "price": 2.999,
+      "cost": 94.849095
+    },
+    {
+      "from_station_id": 6987,
+      "to_station_id": 7464,
+      "miles": 274.081888,
+      "gallons": 27.408189,
+      "price": 2.999,
+      "cost": 82.197158
+    },
+    {
+      "from_station_id": 7464,
+      "to_station_id": null,
+      "miles": 288.799401,
+      "gallons": 28.87994,
+      "price": 2.857333,
+      "cost": 82.519606
+    }
+  ],
+  "max_segment_miles": 316.269072,
+  "consumed_gallons": 107.95130811063389,
+  "purchased_gallons": 107.951308,
+  "ending_gallons": -1.1063389138143975e-07,
+  "csv_station_checks": [
+    {
+      "station_id": 7501,
+      "opis_id": 73127,
+      "name": "Gas N Wash",
+      "csv_match": true,
+      "price": 3.399
+    },
+    {
+      "station_id": 3029,
+      "opis_id": 66122,
+      "name": "ROAD RANGER #139",
+      "csv_match": true,
+      "price": 3.229
+    },
+    {
+      "station_id": 7065,
+      "opis_id": 72592,
+      "name": "QUIKTRIP #7191",
+      "csv_match": true,
+      "price": 2.999
+    },
+    {
+      "station_id": 6987,
+      "opis_id": 72503,
+      "name": "QUIKTRIP #7151",
+      "csv_match": true,
+      "price": 2.999
+    },
+    {
+      "station_id": 7464,
+      "opis_id": 73074,
+      "name": "RACETRAC #2641",
+      "csv_match": true,
+      "price": 2.857333
+    }
+  ],
+  "api_cost_breakdown_sum": 326.871813
+}

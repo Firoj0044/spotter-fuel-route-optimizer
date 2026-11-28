@@ -1,0 +1,21 @@
+{
+  "endpoint": "POST /api/route/",
+  "case": "Chicago, IL, USA -> Houston, TX, USA",
+  "iterations": 25,
+  "external_http_calls": 0,
+  "average_ms": 284.95,
+  "median_ms": 277.41,
+  "p95_ms": 518.21,
+  "min_ms": 144.14,
+  "max_ms": 534.92,
+  "database_queries_per_request": 5,
+  "query_sample": [
+    "SELECT \"fuel_api_geocodedlocation\".\"id\", \"fuel_api_geocodedlocation\".\"query\", \"fuel_api_geocodedlocation\".\"display_name\", \"fuel_api_geocodedlocation\".\"state\", \"fuel_api_geocodedlocation\".\"latitude\", \"fuel_api_geocodedlocation\".\"longitude\", \"fuel_api_geocodedlocation\".\"status\", \"fuel_api_geocodedlocation\".\"error\", \"fuel_api_geocodedlocation\".\"created_at\" FROM \"fuel_api_geocodedlocation\" WHERE \"fuel_api_geocodedlocation\".\"query\" = 'Chicago, IL, USA' ORDER BY \"fuel_api_geocodedlocation\".\"id\" ASC LIMIT 1",
+    "SELECT \"fuel_api_geocodedlocation\".\"id\", \"fuel_api_geocodedlocation\".\"query\", \"fuel_api_geocodedlocation\".\"display_name\", \"fuel_api_geocodedlocation\".\"state\", \"fuel_api_geocodedlocation\".\"latitude\", \"fuel_api_geocodedlocation\".\"longitude\", \"fuel_api_geocodedlocation\".\"status\", \"fuel_api_geocodedlocation\".\"error\", \"fuel_api_geocodedlocation\".\"created_at\" FROM \"fuel_api_geocodedlocation\" WHERE \"fuel_api_geocodedlocation\".\"query\" = 'Houston, TX, USA' ORDER BY \"fuel_api_geocodedlocation\".\"id\" ASC LIMIT 1",
+    "SELECT \"fuel_api_routecache\".\"id\", \"fuel_api_routecache\".\"cache_key\", \"fuel_api_routecache\".\"geometry\", \"fuel_api_routecache\".\"distance_miles\", \"fuel_api_routecache\".\"duration_minutes\", \"fuel_api_routecache\".\"provider\", \"fuel_api_routecache\".\"created_at\" FROM \"fuel_api_routecache\" WHERE \"fuel_api_routecache\".\"cache_key\" = 'a87bd2fb731be7d59bac5d60880ed16e50921eac15373e93a1b61b52388aef20' ORDER BY \"fuel_api_routecache\".\"id\" ASC LIMIT 1",
+    "SELECT \"fuel_api_fuelstation\".\"id\", \"fuel_api_fuelstation\".\"opis_id\", \"fuel_api_fuelstation\".\"name\", \"fuel_api_fuelstation\".\"address\", \"fuel_api_fuelstation\".\"city\", \"fuel_api_fuelstation\".\"state\", \"fuel_api_fuelstation\".\"price_per_gallon\", \"fuel_api_fuelstation\".\"latitude\", \"fuel_api_fuelstation\".\"longitude\" FROM \"fuel_api_fuelstation\" WHERE (\"fuel_api_fuelstation\".\"latitude\" >= 2.944560115942028843e+01 AND \"fuel_api_fuelstation\".\"latitude\" IS NOT NULL AND \"fuel_api_fuelstation\".\"latitude\" <= 4.205388184057971301e+01 AND \"fuel_api_fuelstation\".\"longitude\" >= -9.5740335039348679e+01 AND \"fuel_api_fuelstation\".\"longitude\" IS NOT NULL AND \"fuel_api_fuelstation\".\"longitude\" <= -8.708895596065131883e+01 AND \"fuel_api_fuelstation\".\"geocode_status\" = 'matched' AND \"fuel_api_fuelstation\".\"match_quality\" IN ('poi_fuzzy', 'poi_exact', 'exact')) ORDER BY \"fuel_api_fuelstation\".\"id\" ASC",
+    "SELECT \"fuel_api_statefuelprice\".\"state\", \"fuel_api_statefuelprice\".\"median_price\", \"fuel_api_statefuelprice\".\"sample_count\" FROM \"fuel_api_statefuelprice\" WHERE \"fuel_api_statefuelprice\".\"state\" = 'IL' ORDER BY \"fuel_api_statefuelprice\".\"state\" ASC LIMIT 1"
+  ],
+  "response_bytes": 262277,
+  "python": "3.13.15"
+}

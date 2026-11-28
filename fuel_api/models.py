@@ -15,6 +15,11 @@ class FuelStation(models.Model):
     longitude = models.FloatField(null=True, blank=True)
     geocode_status = models.CharField(max_length=20, default="pending", db_index=True)
     geocode_error = models.TextField(blank=True, default="")
+    geocode_provider = models.CharField(max_length=50, blank=True, default="", db_index=True)
+    match_quality = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    matched_address = models.CharField(max_length=300, blank=True, default="")
+    geocode_attempts = models.PositiveIntegerField(default=0)
+    geocoded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -30,13 +35,19 @@ class FuelStation(models.Model):
         indexes = [
             models.Index(fields=["latitude", "longitude"]),
             models.Index(fields=["state", "geocode_status"]),
+            models.Index(
+                fields=["geocode_status", "match_quality", "latitude", "longitude"],
+                name="fuelapi_verified_corridor_idx",
+            ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name} ({self.state}) ${self.price_per_gallon}"
 
 
 class StateFuelPrice(models.Model):
+    """Median CSV rack price per state, plus one nationwide ``US`` row."""
+
     state = models.CharField(max_length=2, primary_key=True)
     median_price = models.DecimalField(max_digits=10, decimal_places=6)
     sample_count = models.PositiveIntegerField(default=0)

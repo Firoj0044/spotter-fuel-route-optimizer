@@ -1,9 +1,10 @@
 from django.test import SimpleTestCase, TestCase
 
-from fuel_api.models import StateFuelPrice
+from fuel_api.models import FuelStation, StateFuelPrice
 from fuel_api.services.fuel_optimizer import (
     Candidate,
     NoFeasibleRouteError,
+    find_candidates,
     haversine_miles,
     optimize_route,
     project_onto_route,
@@ -86,3 +87,63 @@ class OptimizerTests(TestCase):
     def test_zero_distance_raises(self):
         with self.assertRaises(NoFeasibleRouteError):
             optimize_route("IL", 0.0, [])
+
+    def test_flagged_city_mismatch_is_not_a_candidate(self):
+        geometry = [[-90.0, 40.0], [-89.0, 40.0]]
+        FuelStation.objects.create(
+            opis_id=1, name="Good", address="Main St", city="A", state="IL",
+            price_per_gallon=3.0, latitude=40.0, longitude=-89.9,
+            geocode_status="matched", match_quality="exact",
+        )
+        FuelStation.objects.create(
+            opis_id=2, name="Bad", address="Main St", city="B", state="IL",
+            price_per_gallon=2.0, latitude=40.0, longitude=-89.8,
+            geocode_status="ambiguous", match_quality="city_mismatch",
+        )
+        results = find_candidates(geometry, distance_miles=69.0)
+        self.assertEqual([item.name for item in results], ["Good"])
+
+    def test_default_candidates_exclude_every_ambiguous_quality(self):
+        geometry = [[-90.0, 40.0], [-89.0, 40.0]]
+        FuelStation.objects.create(
+            opis_id=11, name="Verified", address="Main St", city="A", state="IL",
+            price_per_gallon=3.0, latitude=40.0, longitude=-89.9,
+            geocode_status="matched", match_quality="poi_fuzzy",
+        )
+        for index, quality in enumerate(
+            ["ambiguous", "non_exact", "city_mismatch"], start=12
+        ):
+            FuelStation.objects.create(
+                opis_id=index, name=f"Low {quality}", address="Exit 1",
+                city="A", state="IL", price_per_gallon=1.0,
+                latitude=40.0, longitude=-89.8 - index / 1000.0,
+                geocode_status="ambiguous", match_quality=quality,
+            )
+
+        default_results = find_candidates(geometry, distance_miles=69.0)
+        self.assertEqual([item.name for item in default_results], ["Verified"])
+
+    def test_ambiguous_mode_is_opt_in_and_diagnostic_only(self):
+        geometry = [[-90.0, 40.0], [-89.0, 40.0]]
+        FuelStation.objects.create(
+            opis_id=21, name="Verified", address="Main St", city="A", state="IL",
+            price_per_gallon=3.0, latitude=40.0, longitude=-89.9,
+            geocode_status="matched", match_quality="exact",
+        )
+        FuelStation.objects.create(
+            opis_id=22, name="Low Confidence", address="Exit 1", city="A",
+            state="IL", price_per_gallon=2.0, latitude=40.0, longitude=-89.8,
+            geocode_status="ambiguous", match_quality="non_exact",
+        )
+
+        default_results = find_candidates(geometry, distance_miles=69.0)
+        diagnostic_results = find_candidates(
+            geometry, distance_miles=69.0, station_quality="ambiguous"
+        )
+        self.assertEqual([item.name for item in default_results], ["Verified"])
+        self.assertEqual([item.name for item in diagnostic_results], ["Low Confidence"])
+
+    def test_invalid_candidate_mode_raises(self):
+        geometry = [[-90.0, 40.0], [-89.0, 40.0]]
+        with self.assertRaises(ValueError):
+            find_candidates(geometry, distance_miles=69.0, station_quality="all")

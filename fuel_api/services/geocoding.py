@@ -10,14 +10,17 @@ import csv
 import io
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass
 
 import requests
 from django.db import transaction
+from django.utils import timezone
 
 from fuel_api.models import FuelStation, GeocodedLocation
 from fuel_api.services.fuel_data import US_STATES
+from fuel_api.services.geocoding_qc import matched_city_consistent
 
 CENSUS_BATCH_URL = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
 CENSUS_ONELINE_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
@@ -48,6 +51,7 @@ STATE_NAMES = {
 }
 
 _last_nominatim_call = 0.0
+_throttle_lock = threading.Lock()
 
 
 @dataclass
@@ -67,7 +71,12 @@ def _user_agent() -> str:
 
 
 def parse_batch_response(text: str) -> dict:
-    """Census addressbatch CSV: matched rows have a 'lon,lat' field; misses do not."""
+    """Parse a Census ``addressbatch`` CSV into geocoding results.
+
+    The match type (Exact / Non_Exact) and the matched address are preserved so
+    the pipeline can distinguish verified rows from low-confidence ones instead
+    of silently treating every match as equal.
+    """
     results = {}
     for row in csv.reader(io.StringIO(text)):
         if len(row) < 3:
@@ -75,10 +84,14 @@ def parse_batch_response(text: str) -> dict:
         record_id = row[0].strip()
         if len(row) >= 6 and row[2].strip().lower().startswith("match"):
             lon, lat = [part.strip() for part in row[5].split(",")[:2]]
+            match_type = row[3].strip().lower() if len(row) > 3 else ""
+            quality = "non_exact" if "non" in match_type else "exact"
             results[record_id] = {
                 "latitude": float(lat),
                 "longitude": float(lon),
                 "display_name": row[4],
+                "matched_address": row[4],
+                "match_quality": quality,
                 "status": "matched",
                 "error": "",
             }
@@ -87,6 +100,8 @@ def parse_batch_response(text: str) -> dict:
                 "latitude": None,
                 "longitude": None,
                 "display_name": "",
+                "matched_address": "",
+                "match_quality": "",
                 "status": "no_match",
                 "error": row[2].strip() or "No_Match",
             }
@@ -98,7 +113,9 @@ def geocode_stations(limit: int | None = None) -> dict:
     queryset = FuelStation.objects.filter(geocode_status="pending").order_by("id")
     if limit:
         queryset = queryset[:limit]
-    rows = list(queryset.values("id", "address", "city", "state"))
+    rows = list(queryset.values(
+        "id", "address", "city", "state", "geocode_attempts"
+    ))
     stats = {"attempted": len(rows), "matched": 0, "no_match": 0, "failed": 0}
 
     for start in range(0, len(rows), BATCH_SIZE):
@@ -137,22 +154,44 @@ def geocode_stations(limit: int | None = None) -> dict:
             continue
 
         updates = []
+        now = timezone.now()
         for row in chunk:
             result = results.get(str(row["id"]), {
                 "latitude": None, "longitude": None, "display_name": "",
+                "matched_address": "", "match_quality": "",
                 "status": "failed", "error": "missing batch result",
             })
+            status = result["status"]
+            quality = result["match_quality"]
+            matched_address = result["matched_address"]
+            if status == "matched" and quality == "exact":
+                if matched_city_consistent(
+                    matched_address, row["city"], row["state"]
+                ) is False:
+                    status, quality = "ambiguous", "city_mismatch"
+            elif status != "matched":
+                quality, matched_address = "", ""
             updates.append(FuelStation(
                 id=row["id"],
                 latitude=result["latitude"],
                 longitude=result["longitude"],
-                geocode_status=result["status"],
+                geocode_status=status,
                 geocode_error=result["error"][:500],
+                geocode_provider="US Census Batch",
+                match_quality=quality,
+                matched_address=str(matched_address)[:300],
+                geocode_attempts=(row["geocode_attempts"] or 0) + 1,
+                geocoded_at=now,
             ))
-            stats[result["status"]] = stats.get(result["status"], 0) + 1
+            stats[status] = stats.get(status, 0) + 1
         with transaction.atomic():
             FuelStation.objects.bulk_update(
-                updates, ["latitude", "longitude", "geocode_status", "geocode_error"]
+                updates,
+                [
+                    "latitude", "longitude", "geocode_status", "geocode_error",
+                    "geocode_provider", "match_quality", "matched_address",
+                    "geocode_attempts", "geocoded_at",
+                ],
             )
     return stats
 
@@ -170,10 +209,11 @@ def _state_from_address(address: dict) -> str:
 def _throttle_public_geocoder():
     """Photon and Nominatim ask callers to stay near one request per second."""
     global _last_nominatim_call
-    wait = NOMINATIM_DELAY_SECONDS - (time.monotonic() - _last_nominatim_call)
-    if wait > 0:
-        time.sleep(wait)
-    _last_nominatim_call = time.monotonic()
+    with _throttle_lock:
+        wait = NOMINATIM_DELAY_SECONDS - (time.monotonic() - _last_nominatim_call)
+        if wait > 0:
+            time.sleep(wait)
+        _last_nominatim_call = time.monotonic()
 
 
 def _photon(query: str) -> Location | None:

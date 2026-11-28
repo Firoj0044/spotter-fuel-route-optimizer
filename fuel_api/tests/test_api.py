@@ -63,7 +63,34 @@ class RouteApiTests(TestCase):
         self.assertEqual(data["fuel_accounting"]["initial_fuel_gallons"], 0.0)
         self.assertEqual(data["fuel_accounting"]["ending_fuel_gallons"], 0.0)
         self.assertEqual(data["fuel_accounting"]["total_fuel_purchased_gallons"], 100.0)
+        self.assertEqual(data["candidate_set"]["station_quality"], "verified")
+        self.assertTrue(data["candidate_set"]["verified_only"])
+        _candidates.assert_called_once_with(
+            route().coordinates, 1000.0, station_quality="verified"
+        )
         self.assertTrue(data["assumptions"])
+
+    @patch("fuel_api.views.find_candidates", return_value=candidates())
+    @patch("fuel_api.views.get_route", return_value=route())
+    @patch("fuel_api.views.geocode_location", side_effect=[start_location(), end_location()])
+    def test_ambiguous_mode_is_explicit_and_not_default(
+        self, _geocode, _route, _candidates
+    ):
+        payload = dict(PAYLOAD, station_quality="ambiguous")
+        response = self.client.post("/api/route/", payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["candidate_set"]["station_quality"], "ambiguous")
+        self.assertFalse(data["candidate_set"]["verified_only"])
+        self.assertIn("Diagnostic", data["candidate_set"]["description"])
+        _candidates.assert_called_once_with(
+            route().coordinates, 1000.0, station_quality="ambiguous"
+        )
+
+    def test_invalid_station_quality_is_rejected(self):
+        payload = dict(PAYLOAD, station_quality="all")
+        response = self.client.post("/api/route/", payload, format="json")
+        self.assertEqual(response.status_code, 400)
 
     def test_missing_fields(self):
         response = self.client.post("/api/route/", {"start_location": "X"}, format="json")

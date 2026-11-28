@@ -31,6 +31,33 @@
 
     <div id="map" aria-label="Route map"></div>
 
+    <section id="voice-section" aria-labelledby="voice-heading">
+      <h2 id="voice-heading">Voice navigation</h2>
+      <p class="voice-note">GPS needs HTTPS or localhost. Location is used only in this tab: it is never sent to the server or stored.</p>
+      <div class="voice-controls">
+        <button type="button" id="nav-start" disabled>Start Navigation</button>
+        <button type="button" id="nav-stop" disabled>Stop Navigation</button>
+        <label class="voice-toggle"><input type="checkbox" id="voice-toggle" checked> Voice on</label>
+        <button type="button" id="voice-test">Test Voice</button>
+        <label class="voice-field">English voice
+          <select id="voice-select"></select>
+        </label>
+        <label class="voice-field">Rate <output id="voice-rate-value">1.0</output>
+          <input type="range" id="voice-rate" min="0.5" max="2" step="0.1" value="1">
+        </label>
+        <label class="voice-field">Volume <output id="voice-volume-value">100%</output>
+          <input type="range" id="voice-volume" min="0" max="1" step="0.05" value="1">
+        </label>
+      </div>
+      <div class="voice-status">
+        <div><span>Next station</span><strong id="next-station">No route loaded</strong></div>
+        <div><span>Remaining on route</span><strong id="remaining-distance">—</strong></div>
+        <div><span>GPS signal</span><strong id="gps-status">Idle</strong></div>
+      </div>
+      <div id="voice-log" class="voice-log" aria-live="polite"></div>
+      <div id="voice-error" role="alert"></div>
+    </section>
+
     <section id="stops-section" aria-labelledby="stops-heading">
       <h2 id="stops-heading">Fuel stops</h2>
       <div id="stop-cards" class="stop-grid"></div>

@@ -4,6 +4,11 @@
 **Test case:** Chicago, IL, USA → Houston, TX, USA  
 **Method:** Fresh live API call, independent direct OSRM routing call, original CSV row matching, independent Census geocoding, and a separate exhaustive search over the same candidate stations. No UI changes were made.
 
+> **Later change:** station geocoding coverage was expanded after this audit. The
+> Chicago → Houston route and its cost therefore changed because more real
+> stations became candidate stops. This report remains the audit of the state it
+> tested; see `FULL_GEOCODING_REPORT.md` for the updated dataset and route.
+
 ## 1. Verdict
 
 No critical mathematical or data error was found in the displayed route, fuel arithmetic, station prices, coordinates, segment feasibility, or optimizer choice. The displayed numbers are correct under the model's stated assumption: **the vehicle starts with 0 gallons and ends with 0 gallons**.

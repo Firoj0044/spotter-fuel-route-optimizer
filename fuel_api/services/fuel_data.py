@@ -50,17 +50,42 @@ def import_fuel_csv(path: str | Path) -> dict:
     us = us[us["Retail Price"].notna()].copy()
     invalid_price_skipped = int(len(frame) - len(us) - invalid_state_skipped)
 
+    def row_key(opis_id: int, name: str, address: str, city: str, state: str,
+                rack_id: str, price: float) -> tuple:
+        """Whole-row identity used to keep geocoding across a CSV re-import."""
+        return (opis_id, name, address, city, state, rack_id, round(float(price), 6))
+
+    existing = {
+        row_key(
+            station.opis_id, station.name, station.address, station.city,
+            station.state, station.rack_id, station.price_per_gallon,
+        ): station.id
+        for station in FuelStation.objects.all().iterator()
+    }
+
     stations = []
+    invalid_id_skipped = 0
     for row in us.to_dict("records"):
+        try:
+            opis_id = int(float(row["OPIS Truckstop ID"]))
+        except (TypeError, ValueError):
+            invalid_id_skipped += 1
+            continue
+        name, address = row["Truckstop Name"].strip(), row["Address"].strip()
+        city, rack_id = row["City"].strip(), row["Rack ID"].strip()
+        state, price = row["State"].strip(), float(row["Retail Price"])
         stations.append(
             FuelStation(
-                opis_id=int(float(row["OPIS Truckstop ID"])),
-                name=row["Truckstop Name"].strip(),
-                address=row["Address"].strip(),
-                city=row["City"].strip(),
-                state=row["State"].strip(),
-                rack_id=row["Rack ID"].strip(),
-                price_per_gallon=float(row["Retail Price"]),
+                id=existing.get(row_key(
+                    opis_id, name, address, city, state, rack_id, price
+                )),
+                opis_id=opis_id,
+                name=name,
+                address=address,
+                city=city,
+                state=state,
+                rack_id=rack_id,
+                price_per_gallon=price,
             )
         )
 
@@ -81,8 +106,12 @@ def import_fuel_csv(path: str | Path) -> dict:
         )
     )
 
+    preserved = sum(1 for station in stations if station.id is not None)
+    retained_ids = {station.id for station in stations if station.id is not None}
     with transaction.atomic():
-        FuelStation.objects.all().delete()
+        # Remove only rows no longer present in the CSV. Identical rows keep
+        # their primary key, so all purchased geocoding evidence survives.
+        FuelStation.objects.exclude(id__in=retained_ids).delete()
         StateFuelPrice.objects.all().delete()
         FuelStation.objects.bulk_create(stations, batch_size=1000, ignore_conflicts=True)
         StateFuelPrice.objects.bulk_create(price_rows)
@@ -93,6 +122,8 @@ def import_fuel_csv(path: str | Path) -> dict:
         "duplicate_rows_skipped": duplicate_rows_skipped,
         "invalid_state_skipped": invalid_state_skipped,
         "invalid_price_skipped": invalid_price_skipped,
+        "invalid_id_skipped": invalid_id_skipped,
+        "preserved_geocoding": preserved,
         "state_price_rows": len(price_rows),
     }
 

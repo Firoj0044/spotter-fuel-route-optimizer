@@ -5,6 +5,12 @@ import {
   Popup,
   setWorkerUrl,
 } from "/static/fuel_api/vendor/maplibre/maplibre-gl.mjs";
+import {
+  buildRouteProfile,
+  createNavState,
+  filterAlertsForVoice,
+  updateNavState,
+} from "./navigation.js";
 
 setWorkerUrl("/static/fuel_api/vendor/maplibre/maplibre-gl-worker.mjs");
 
@@ -21,9 +27,29 @@ const statusEl = document.getElementById("status");
 const summaryEl = document.getElementById("summary");
 const cardsEl = document.getElementById("stop-cards");
 
+const navStartBtn = document.getElementById("nav-start");
+const navStopBtn = document.getElementById("nav-stop");
+const voiceToggle = document.getElementById("voice-toggle");
+const voiceTestBtn = document.getElementById("voice-test");
+const voiceSelect = document.getElementById("voice-select");
+const voiceRate = document.getElementById("voice-rate");
+const voiceRateValue = document.getElementById("voice-rate-value");
+const voiceVolume = document.getElementById("voice-volume");
+const voiceVolumeValue = document.getElementById("voice-volume-value");
+const nextStationEl = document.getElementById("next-station");
+const remainingEl = document.getElementById("remaining-distance");
+const gpsStatusEl = document.getElementById("gps-status");
+const voiceLogEl = document.getElementById("voice-log");
+const voiceErrorEl = document.getElementById("voice-error");
+
 let loaded = false;
 let pending = null;
 let markers = [];
+let currentData = null;
+let navState = null;
+let watchId = null;
+let englishVoices = [];
+let gpsMarker = null;
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -122,6 +148,9 @@ function renderCards(stops) {
 }
 
 function render(data) {
+  currentData = data;
+  stopNavigation();
+  voiceLogEl.replaceChildren();
   if (!loaded) {
     pending = data;
     return;
@@ -176,6 +205,245 @@ function render(data) {
   );
   map.fitBounds(bounds, { padding: 45, maxZoom: 11, duration: 800 });
 }
+
+/* ---------- Voice + GPS navigation ---------- */
+
+function voiceSupported() {
+  return (
+    typeof window.speechSynthesis !== "undefined" &&
+    typeof window.SpeechSynthesisUtterance === "function"
+  );
+}
+
+function geolocationSupported() {
+  return Boolean(navigator.geolocation && navigator.geolocation.watchPosition);
+}
+
+function selectedVoice() {
+  const index = Number(voiceSelect.value);
+  return englishVoices[Number.isInteger(index) ? index : 0] || null;
+}
+
+function populateVoices() {
+  if (!voiceSupported()) return;
+  englishVoices = window.speechSynthesis
+    .getVoices()
+    .filter((voice) => (voice.lang || "").toLowerCase().startsWith("en"));
+  voiceSelect.replaceChildren();
+  englishVoices.forEach((voice, index) => {
+    const option = make("option", null, `${voice.name} (${voice.lang})`);
+    option.value = String(index);
+    voiceSelect.appendChild(option);
+  });
+  if (!englishVoices.length) {
+    voiceSelect.appendChild(make("option", null, "System English voice (default)"));
+    voiceSelect.firstChild.value = "";
+  }
+}
+
+function speak(text) {
+  if (!voiceSupported() || !text) return;
+  if (!voiceToggle.checked) return;
+  try {
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = selectedVoice();
+    utterance.lang = voice ? voice.lang : "en-US";
+    if (voice) utterance.voice = voice;
+    utterance.rate = Number(voiceRate.value);
+    utterance.volume = Number(voiceVolume.value);
+    window.speechSynthesis.speak(utterance);
+  } catch (error) {
+    voiceErrorEl.textContent = `Speech failed: ${error.message}`;
+  }
+}
+
+function logAlert(text) {
+  voiceLogEl.prepend(make("div", null, text));
+  while (voiceLogEl.children.length > 8) voiceLogEl.lastChild.remove();
+}
+
+function updateCompatibility() {
+  const problems = [];
+  if (!geolocationSupported()) {
+    problems.push("Geolocation is not available in this browser; Start Navigation is disabled.");
+  }
+  if (!voiceSupported()) {
+    problems.push("Speech synthesis is not available; visual alerts still work.");
+  }
+  voiceErrorEl.textContent = problems.join(" ");
+  navStartBtn.disabled = !currentData || !geolocationSupported();
+  voiceToggle.disabled = !voiceSupported();
+  voiceTestBtn.disabled = !voiceSupported();
+  voiceSelect.disabled = !voiceSupported();
+  voiceRate.disabled = !voiceSupported();
+  voiceVolume.disabled = !voiceSupported();
+}
+
+function prepareSession(statusText) {
+  const profile = buildRouteProfile(
+    currentData.route.geometry.coordinates,
+    currentData.route.distance_miles,
+  );
+  navState = createNavState(profile, currentData.fuel_stops);
+  navStartBtn.disabled = true;
+  navStopBtn.disabled = false;
+  gpsStatusEl.textContent = statusText;
+  const first = navState.stops[0];
+  nextStationEl.textContent = first ? first.name : "No fuel stops on this route";
+  remainingEl.textContent = first
+    ? `${first.alongMiles.toFixed(1)} mi`
+    : `${profile.routeMiles.toFixed(1)} mi`;
+  return profile;
+}
+
+function startNavigation() {
+  if (!currentData) {
+    voiceErrorEl.textContent = "Plan a route before starting navigation.";
+    return;
+  }
+  if (!geolocationSupported()) {
+    voiceErrorEl.textContent = "Geolocation is not available in this browser.";
+    return;
+  }
+  if (watchId !== null) return;
+  voiceErrorEl.textContent = "";
+  voiceLogEl.replaceChildren();
+  prepareSession("Waiting for GPS...");
+  watchId = navigator.geolocation.watchPosition(handleGps, handleGpsError, {
+    enableHighAccuracy: true,
+    maximumAge: 3000,
+    timeout: 10000,
+  });
+}
+
+function setGpsMarker(longitude, latitude) {
+  if (!loaded) return;
+  if (!gpsMarker) {
+    gpsMarker = new Marker({ color: "#16a34a" })
+      .setLngLat([longitude, latitude])
+      .addTo(map);
+    return;
+  }
+  gpsMarker.setLngLat([longitude, latitude]);
+}
+
+function stopNavigation() {
+  if (watchId !== null && geolocationSupported()) {
+    navigator.geolocation.clearWatch(watchId);
+  }
+  watchId = null;
+  navState = null;
+  if (gpsMarker) {
+    gpsMarker.remove();
+    gpsMarker = null;
+  }
+  navStartBtn.disabled = !currentData || !geolocationSupported();
+  navStopBtn.disabled = true;
+  gpsStatusEl.textContent = "Idle";
+  nextStationEl.textContent = currentData ? "Not started" : "No route loaded";
+  remainingEl.textContent = "—";
+}
+
+function handleGps(position) {
+  if (!navState) return;
+  const timestamp = Number.isFinite(position.timestamp) ? position.timestamp : null;
+  const view = updateNavState(
+    navState,
+    [position.coords.longitude, position.coords.latitude],
+    timestamp,
+  );
+  setGpsMarker(position.coords.longitude, position.coords.latitude);
+  nextStationEl.textContent = view.nextStation
+    ? view.nextStation.name
+    : "Destination reached / no more stops";
+  remainingEl.textContent = `${view.remainingMiles.toFixed(1)} mi`;
+  gpsStatusEl.textContent = view.gpsStatus;
+  for (const alert of view.alerts) logAlert(alert.text);
+  for (const alert of filterAlertsForVoice(view.alerts, voiceToggle.checked)) {
+    speak(alert.text);
+  }
+}
+
+function handleGpsError(error) {
+  const messages = {
+    1: "GPS permission denied. Allow location access and try again.",
+    2: "GPS position is unavailable.",
+    3: "GPS timed out. Retrying.",
+  };
+  gpsStatusEl.textContent = "GPS error";
+  voiceErrorEl.textContent = messages[error.code] || error.message || "GPS error.";
+}
+
+navStartBtn.addEventListener("click", startNavigation);
+navStopBtn.addEventListener("click", () => {
+  stopNavigation();
+  voiceErrorEl.textContent = "";
+});
+voiceTestBtn.addEventListener("click", () => {
+  speak("Voice navigation test. English voice is working.");
+});
+voiceRate.addEventListener("input", () => {
+  voiceRateValue.textContent = Number(voiceRate.value).toFixed(1);
+});
+voiceVolume.addEventListener("input", () => {
+  voiceVolumeValue.textContent = `${Math.round(Number(voiceVolume.value) * 100)}%`;
+});
+voiceSelect.addEventListener("change", () => selectedVoice());
+
+if (voiceSupported()) {
+  populateVoices();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
+  } else {
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+}
+updateCompatibility();
+
+// Simulation hook for browser-based testing only. It never starts geolocation
+// and never sends a position anywhere.
+window.fuelNavTest = {
+  begin() {
+    if (!currentData) return false;
+    voiceLogEl.replaceChildren();
+    prepareSession("Simulation");
+    return true;
+  },
+  position(longitude, latitude) {
+    if (!navState && !this.begin()) return null;
+    handleGps({ coords: { longitude, latitude } });
+    return this.snapshot();
+  },
+  positionAtMiles(miles) {
+    if (!navState && !this.begin()) return null;
+    const { points, cumulative, scale } = navState.profile;
+    let index = 0;
+    while (
+      index < points.length - 1 &&
+      cumulative[index + 1] * scale < miles
+    ) {
+      index += 1;
+    }
+    const segmentMiles = (cumulative[index + 1] - cumulative[index]) * scale;
+    const fraction =
+      segmentMiles > 0
+        ? Math.min(1, Math.max(0, (miles - cumulative[index] * scale) / segmentMiles))
+        : 0;
+    const longitude =
+      points[index][0] + fraction * (points[index + 1][0] - points[index][0]);
+    const latitude =
+      points[index][1] + fraction * (points[index + 1][1] - points[index][1]);
+    return this.position(longitude, latitude);
+  },
+  snapshot() {
+    return {
+      nextStation: nextStationEl.textContent,
+      remainingMiles: remainingEl.textContent,
+      gpsStatus: gpsStatusEl.textContent,
+      alerts: voiceLogEl.textContent,
+    };
+  },
+};
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

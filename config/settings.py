@@ -1,5 +1,14 @@
+"""Django settings for the Smart Fuel Route Optimizer.
+
+Local development stays zero-configuration; setting ``DJANGO_DEBUG=False``
+switches on the production guards (a real SECRET_KEY, secure cookies, host and
+origin allowlists). Secrets are always read from the environment or ``.env``.
+"""
+
 import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -12,8 +21,24 @@ if env_file.exists():
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-me")
-DEBUG = os.getenv("DJANGO_DEBUG", "True") == "True"
+
+def env_bool(name: str, default: bool = False) -> bool:
+    """Read a boolean environment variable without accepting ambiguous text."""
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if DEBUG and not SECRET_KEY:
+    SECRET_KEY = "dev-only-change-me"
+if not DEBUG and (not SECRET_KEY or SECRET_KEY == "dev-only-change-me"):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be set to a strong random value when DJANGO_DEBUG=False"
+    )
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
@@ -33,6 +58,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
     "config.middleware.SimpleCorsMiddleware",
 ]
 
@@ -54,17 +80,28 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        "OPTIONS": {"timeout": 20},
     }
 }
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": [
-        "rest_framework.parsers.JSONParser",
-        "rest_framework.parsers.FormParser",
-        "rest_framework.parsers.MultiPartParser",
-    ],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "config.exception_handler.safe_exception_handler",
 }
+
+# Explicit browser origins only. Server-to-server clients (Postman, curl) do
+# not send an Origin header and are untouched by this policy.
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "DJANGO_CORS_ALLOWED_ORIGINS",
+        "http://127.0.0.1:8000,http://localhost:8000,https://*.ngrok-free.dev",
+    ).split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_METHODS = ["GET", "POST", "OPTIONS"]
+CORS_ALLOWED_HEADERS = ["Content-Type", "ngrok-skip-browser-warning", "X-Requested-With"]
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -74,3 +111,13 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+if not DEBUG:
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    X_FRAME_OPTIONS = "DENY"
+    if SECURE_SSL_REDIRECT:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

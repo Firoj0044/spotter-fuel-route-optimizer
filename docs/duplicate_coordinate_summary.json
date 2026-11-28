@@ -1,0 +1,151 @@
+{
+  "geocoded_records": 4705,
+  "unique_rounded_pairs": 2872,
+  "duplicate_pairs": 668,
+  "duplicate_records": 2501,
+  "extra_records_beyond_first": 1833,
+  "exact_float_duplicate_pairs": 668,
+  "exact_float_duplicate_records": 2501,
+  "group_size_distribution": {
+    "2": 373,
+    "3": 117,
+    "4": 69,
+    "5": 35,
+    "6": 19,
+    "7": 8,
+    "8": 5,
+    "9": 7,
+    "10": 4,
+    "11": 3,
+    "12": 2,
+    "13": 2,
+    "14": 2,
+    "15": 6,
+    "16": 2,
+    "17": 1,
+    "19": 2,
+    "20": 3,
+    "22": 1,
+    "28": 1,
+    "29": 1,
+    "33": 1,
+    "36": 1,
+    "39": 1,
+    "44": 1,
+    "61": 1
+  },
+  "classification": {
+    "distinct_low_confidence_geocoding_collapse": {
+      "groups": 430,
+      "records": 1889,
+      "quality": {
+        "ambiguous": 1681,
+        "non_exact": 174,
+        "city_mismatch": 34
+      },
+      "status": {
+        "ambiguous": 1889
+      },
+      "providers": {
+        "OpenStreetMap Overpass": 1681,
+        "US Census Batch (normalized)": 67,
+        "US Census Batch (highways_city)": 25,
+        "US Census Batch": 66,
+        "US Census Batch (no_exit)": 20,
+        "US Census Batch (reversed)": 6,
+        "US Census Batch (state_highway)": 22,
+        "US Census Batch (exit_city)": 2
+      }
+    },
+    "distinct_stations_verified_colocated": {
+      "groups": 47,
+      "records": 117,
+      "quality": {
+        "poi_fuzzy": 24,
+        "poi_exact": 83,
+        "exact": 10
+      },
+      "status": {
+        "matched": 117
+      },
+      "providers": {
+        "OpenStreetMap Overpass": 107,
+        "US Census Batch": 10
+      }
+    },
+    "same_opis_identity_variants_low_confidence": {
+      "groups": 27,
+      "records": 72,
+      "quality": {
+        "non_exact": 53,
+        "city_mismatch": 17,
+        "ambiguous": 2
+      },
+      "status": {
+        "ambiguous": 72
+      },
+      "providers": {
+        "US Census Batch (normalized)": 12,
+        "US Census Batch (highways_city)": 8,
+        "US Census Batch": 34,
+        "US Census Batch (state_highway)": 7,
+        "OpenStreetMap Overpass": 2,
+        "US Census Batch (no_exit)": 7,
+        "US Census Batch (reversed)": 2
+      }
+    },
+    "same_opis_identity_variants_verified": {
+      "groups": 12,
+      "records": 28,
+      "quality": {
+        "poi_exact": 13,
+        "poi_fuzzy": 15
+      },
+      "status": {
+        "matched": 28
+      },
+      "providers": {
+        "OpenStreetMap Overpass": 28
+      }
+    },
+    "same_station_low_confidence": {
+      "groups": 113,
+      "records": 293,
+      "quality": {
+        "ambiguous": 211,
+        "city_mismatch": 32,
+        "non_exact": 50
+      },
+      "status": {
+        "ambiguous": 293
+      },
+      "providers": {
+        "OpenStreetMap Overpass": 211,
+        "US Census Batch": 23,
+        "US Census Batch (highways_city)": 13,
+        "US Census Batch (name_city)": 2,
+        "US Census Batch (normalized)": 14,
+        "US Census Batch (state_highway)": 16,
+        "US Census Batch (no_exit)": 11,
+        "US Census Batch (exit_city)": 3
+      }
+    },
+    "same_station_racks_verified": {
+      "groups": 39,
+      "records": 102,
+      "quality": {
+        "poi_exact": 65,
+        "poi_fuzzy": 29,
+        "exact": 8
+      },
+      "status": {
+        "matched": 102
+      },
+      "providers": {
+        "OpenStreetMap Overpass": 94,
+        "US Census Batch": 6,
+        "US Census Batch (no_exit)": 2
+      }
+    }
+  }
+}

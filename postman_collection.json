@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Smart Fuel Route Optimizer",
-    "description": "POST /api/route/ demo requests for the Django coding assessment.",
+    "description": "Three realistic POST /api/route/ examples. The first is the live Chicago -> Houston demo; the third is an explicit diagnostic mode and is not intended for planning.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -9,7 +9,7 @@
   ],
   "item": [
     {
-      "name": "Chicago to Houston - multiple fuel stops",
+      "name": "1. Chicago to Houston - default verified plan (live demo)",
       "request": {
         "method": "POST",
         "header": [{"key": "Content-Type", "value": "application/json"}],
@@ -17,11 +17,12 @@
           "mode": "raw",
           "raw": "{\n  \"start_location\": \"Chicago, IL, USA\",\n  \"destination\": \"Houston, TX, USA\"\n}"
         },
-        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]}
+        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]},
+        "description": "Expected: HTTP 200, 1,079.5 miles, 5 verified stops, $326.87. Send it twice to see provider change from osrm to cache:osrm."
       }
     },
     {
-      "name": "New York to Washington DC - short route",
+      "name": "2. New York to Washington DC - short cached route",
       "request": {
         "method": "POST",
         "header": [{"key": "Content-Type", "value": "application/json"}],
@@ -29,7 +30,21 @@
           "mode": "raw",
           "raw": "{\n  \"start_location\": \"New York, NY, USA\",\n  \"destination\": \"Washington, DC, USA\"\n}"
         },
-        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]}
+        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]},
+        "description": "Expected: HTTP 200 with a short route; demonstrates that no long refuelling chain is needed."
+      }
+    },
+    {
+      "name": "3. Chicago to Houston - explicit ambiguous diagnostic (NOT for planning)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start_location\": \"Chicago, IL, USA\",\n  \"destination\": \"Houston, TX, USA\",\n  \"station_quality\": \"ambiguous\"\n}"
+        },
+        "url": {"raw": "{{base_url}}/api/route/", "host": ["{{base_url}}"], "path": ["api", "route", ""]},
+        "description": "Opt-in diagnostic only. Shows that low-confidence stations are excluded by default and labelled in candidate_set when requested."
       }
     }
   ]
