@@ -2,6 +2,7 @@ from django.test import SimpleTestCase, TestCase
 
 from fuel_api.models import FuelStation, StateFuelPrice
 from fuel_api.services.fuel_optimizer import (
+    MAX_STATION_DISTANCE_MILES,
     Candidate,
     NoFeasibleRouteError,
     find_candidates,
@@ -59,6 +60,12 @@ class OptimizerTests(TestCase):
         self.assertEqual(plan["ending_fuel_gallons"], 0.0)
         self.assertEqual(plan["total_fuel_consumed_gallons"], 100.0)
         self.assertEqual(plan["total_fuel_purchased_gallons"], 100.0)
+
+    def test_selected_stop_reports_off_route_distance(self):
+        plan = optimize_route(
+            "IL", 1000.0, [candidate(1, 200.0, 2.5), candidate(2, 600.0, 2.0)]
+        )
+        self.assertEqual(plan["fuel_stops"][0]["off_route_miles"], 2.0)
 
     def test_cost_breakdown_sums_to_total(self):
         plan = optimize_route(
@@ -122,6 +129,19 @@ class OptimizerTests(TestCase):
 
         default_results = find_candidates(geometry, distance_miles=69.0)
         self.assertEqual([item.name for item in default_results], ["Verified"])
+
+    def test_candidate_finder_keeps_only_stations_inside_proximity_corridor(self):
+        geometry = [[-90.0, 40.0], [-89.0, 40.0]]
+        common = dict(
+            address="EXIT 1", city="Town", state="IL", price_per_gallon=3.0,
+            longitude=-89.9, geocode_status="matched", match_quality="exact",
+        )
+        FuelStation.objects.create(opis_id=31, name="Near", latitude=40.02, **common)
+        FuelStation.objects.create(opis_id=32, name="Far", latitude=40.09, **common)
+
+        results = find_candidates(geometry, distance_miles=69.0)
+        self.assertEqual([item.name for item in results], ["Near"])
+        self.assertLessEqual(results[0].off_route_miles, MAX_STATION_DISTANCE_MILES)
 
     def test_ambiguous_mode_is_opt_in_and_diagnostic_only(self):
         geometry = [[-90.0, 40.0], [-89.0, 40.0]]

@@ -28,7 +28,7 @@ from fuel_api.services.geocoding_qc import (
 MAX_RANGE_MILES = 500.0
 MILES_PER_GALLON = 10.0
 FUEL_CAPACITY_GALLONS = 50.0
-MAX_STATION_DISTANCE_MILES = 25.0
+MAX_STATION_DISTANCE_MILES = 5.0
 MAX_PROJECTION_POINTS = 1500
 EARTH_RADIUS_MILES = 3958.7613
 COST_TIE_EPSILON = 1e-9
@@ -168,7 +168,7 @@ def _project_many(points, coordinates) -> tuple[np.ndarray, np.ndarray]:
 def find_candidates(
     coordinates, distance_miles: float | None = None, station_quality: str = "verified"
 ) -> list[Candidate]:
-    """Stations within 25 miles of the route, cheapest rack per OPIS id.
+    """Stations within 5 miles of the route, cheapest rack per OPIS id.
 
     ``station_quality`` defaults to ``verified``. The explicit ``ambiguous``
     mode is diagnostic only and keeps low-confidence records out of normal
@@ -318,6 +318,7 @@ def optimize_route(start_state, route_distance_miles, candidates) -> dict:
             "latitude": round(candidate.latitude, 6),
             "longitude": round(candidate.longitude, 6),
             "price_per_gallon": round(candidate.price_per_gallon, 2),
+            "off_route_miles": round(candidate.off_route_miles, 2),
             "gallons_required": round((after - stop.along) / MILES_PER_GALLON, 2),
             "miles_from_previous_stop": round(stop.along - before, 1),
             "miles_to_next_stop": round(after - stop.along, 1),

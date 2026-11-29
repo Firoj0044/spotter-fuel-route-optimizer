@@ -70,25 +70,6 @@ map.on("load", () => {
     source: "route-source",
     paint: { "line-color": "#1d4ed8", "line-width": 4, "line-opacity": 0.85 },
   });
-  map.addSource("stops-source", { type: "geojson", data: emptyFeatureCollection() });
-  map.addLayer({
-    id: "stops-circle",
-    type: "circle",
-    source: "stops-source",
-    paint: {
-      "circle-radius": 7,
-      "circle-color": "#f79009",
-      "circle-stroke-color": "#b54708",
-      "circle-stroke-width": 2,
-    },
-  });
-  map.on("click", "stops-circle", (event) => {
-    const props = event.features[0].properties;
-    new Popup({ maxWidth: "280px" })
-      .setLngLat(event.features[0].geometry.coordinates)
-      .setDOMContent(popupContent(props))
-      .addTo(map);
-  });
   loaded = true;
   if (pending) {
     const data = pending;
@@ -103,14 +84,40 @@ map.on("error", (event) => {
   }
 });
 
-function popupContent(props) {
+function distanceFromRouteText(stop) {
+  const distance = Number(stop.off_route_miles);
+  return Number.isFinite(distance) ? `${distance.toFixed(1)} mi` : "not available";
+}
+
+function popupContent(stop) {
   const box = make("div", "stop-popup");
-  box.appendChild(make("div", null, props.name));
-  box.appendChild(make("div", null, `${props.address}, ${props.city}, ${props.state}`));
-  box.appendChild(make("div", null, `Price: $${props.price}/gal | Buy: ${props.gallons} gal`));
-  box.appendChild(make("div", null, `Leg: ${props.leg_in} mi in, ${props.leg_out} mi out`));
-  box.appendChild(make("div", null, `Stop cost: $${props.cost}`));
+  box.appendChild(make("div", "popup-title", stop.name));
+  box.appendChild(make("div", null, `$${Number(stop.price_per_gallon).toFixed(2)} per gallon`));
+  box.appendChild(make("div", null, `${stop.address}, ${stop.city}, ${stop.state}`));
+
+  box.appendChild(make("div", null, `Distance from route: ${distanceFromRouteText(stop)}`));
+  box.appendChild(make(
+    "div",
+    "popup-note",
+    `Buy ${stop.gallons_required} gal - leg ${stop.miles_from_previous_stop} mi in / ${stop.miles_to_next_stop} mi out`,
+  ));
   return box;
+}
+
+function fuelStopMarker(stop) {
+  const element = make("div", "fuel-stop-marker");
+  const image = make("img");
+  image.src = "/static/fuel_api/fuel-station.svg";
+  image.alt = "";
+  image.width = 24;
+  image.height = 24;
+  element.appendChild(image);
+  element.setAttribute("aria-label", `Fuel stop: ${stop.name}`);
+  return new Marker({ element, anchor: "bottom" })
+    .setLngLat([stop.longitude, stop.latitude])
+    .setPopup(
+      new Popup({ maxWidth: "280px", offset: 12 }).setDOMContent(popupContent(stop))
+    );
 }
 
 function renderSummary(data) {
@@ -142,6 +149,7 @@ function renderCards(stops) {
     card.appendChild(make("p", null, `${stop.address}, ${stop.city}, ${stop.state}`));
     card.appendChild(make("p", null, `Station ID ${stop.station_id}`));
     card.appendChild(make("p", null, `Leg: ${stop.miles_from_previous_stop} mi in / ${stop.miles_to_next_stop} mi out`));
+    card.appendChild(make("p", null, `Distance from route: ${distanceFromRouteText(stop)}`));
     card.appendChild(make("p", "price", `$${stop.price_per_gallon}/gal - buy ${stop.gallons_required} gal - $${stop.cost_usd}`));
     cardsEl.appendChild(card);
   });
@@ -164,23 +172,8 @@ function render(data) {
     geometry: data.route.geometry,
     properties: {},
   });
-  map.getSource("stops-source").setData({
-    type: "FeatureCollection",
-    features: data.fuel_stops.map((stop) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [stop.longitude, stop.latitude] },
-      properties: {
-        name: stop.name,
-        address: stop.address,
-        city: stop.city,
-        state: stop.state,
-        price: stop.price_per_gallon,
-        gallons: stop.gallons_required,
-        leg_in: stop.miles_from_previous_stop,
-        leg_out: stop.miles_to_next_stop,
-        cost: stop.cost_usd,
-      },
-    })),
+  data.fuel_stops.forEach((stop) => {
+    markers.push(fuelStopMarker(stop).addTo(map));
   });
 
   const start = coordinates[0];

@@ -9,6 +9,7 @@ from fuel_api.serializers import RouteRequestSerializer
 from fuel_api.services.fuel_optimizer import (
     MILES_PER_GALLON,
     MAX_RANGE_MILES,
+    MAX_STATION_DISTANCE_MILES,
     NoFeasibleRouteError,
     find_candidates,
     optimize_route,
@@ -86,8 +87,10 @@ class RouteApiView(APIView):
                 "default_station_quality": DEFAULT_CANDIDATE_MODE,
                 "verified_only": station_quality == DEFAULT_CANDIDATE_MODE,
                 "candidate_count": len(candidates),
+                "max_distance_miles": MAX_STATION_DISTANCE_MILES,
                 "description": (
-                    "Verified, address-consistent stations only."
+                    "Verified, address-consistent stations within "
+                    f"{MAX_STATION_DISTANCE_MILES:g} miles of the route."
                     if station_quality == DEFAULT_CANDIDATE_MODE
                     else "Diagnostic mode using ambiguous stations only; not used by default."
                 ),
@@ -123,7 +126,7 @@ class RouteApiView(APIView):
                 "First-leg fuel is priced at the departure state median from the CSV because no origin station is supplied.",
                 "At each selected stop the plan buys exactly the fuel needed for the next leg; tank capacity is 50 gallons (500 miles at 10 MPG).",
                 "Total fuel consumed equals miles / 10; purchased fuel is tracked separately in fuel_accounting.",
-                "Default planning uses only verified, address-consistent stations; ambiguous or low-confidence records are excluded unless station_quality='ambiguous' is requested for inspection.",
+                "Default planning uses only verified, address-consistent stations within 5 miles of the route; ambiguous or low-confidence records are excluded unless station_quality='ambiguous' is requested for inspection.",
                 "Equal-cost chains are resolved deterministically: fewest fuel stops, then the earliest station along the route.",
             ],
         })

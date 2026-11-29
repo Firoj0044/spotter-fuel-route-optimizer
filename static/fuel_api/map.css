@@ -229,8 +229,27 @@ main {
 
 footer { margin-top: 20px; color: var(--muted); font-size: 11px; }
 
+.fuel-stop-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+}
+
+.fuel-stop-marker img { display: block; width: 24px; height: 24px; }
+.fuel-stop-marker:hover { border-color: #12263a; }
+.fuel-stop-marker:focus-visible { outline: 3px solid #93b4ff; outline-offset: 2px; }
+
 .stop-popup { font-size: 13px; line-height: 1.45; max-width: 260px; }
-.stop-popup div:first-child { font-weight: 700; margin-bottom: 4px; }
+.stop-popup .popup-title { font-weight: 700; margin-bottom: 4px; }
+.stop-popup .popup-note { margin-top: 4px; color: var(--muted); font-size: 12px; }
 
 /* Laptop and smaller desktop */
 @media (max-width: 1100px) {

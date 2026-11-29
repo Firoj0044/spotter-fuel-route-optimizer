@@ -5,7 +5,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from fuel_api.models import StateFuelPrice
-from fuel_api.services.fuel_optimizer import Candidate
+from fuel_api.services.fuel_optimizer import MAX_STATION_DISTANCE_MILES, Candidate
 from fuel_api.services.geocoding import Location
 from fuel_api.services.routing import RouteResult
 
@@ -59,11 +59,15 @@ class RouteApiTests(TestCase):
         self.assertEqual(data["total_fuel_cost"], 240.0)
         self.assertEqual(data["currency"], "USD")
         self.assertEqual(data["fuel_stops"][0]["price_per_gallon"], 2.5)
+        self.assertEqual(data["fuel_stops"][0]["off_route_miles"], 2.0)
         self.assertEqual(data["fuel_stops"][0]["gallons_required"], 40.0)
         self.assertEqual(data["fuel_accounting"]["initial_fuel_gallons"], 0.0)
         self.assertEqual(data["fuel_accounting"]["ending_fuel_gallons"], 0.0)
         self.assertEqual(data["fuel_accounting"]["total_fuel_purchased_gallons"], 100.0)
         self.assertEqual(data["candidate_set"]["station_quality"], "verified")
+        self.assertEqual(
+            data["candidate_set"]["max_distance_miles"], MAX_STATION_DISTANCE_MILES
+        )
         self.assertTrue(data["candidate_set"]["verified_only"])
         _candidates.assert_called_once_with(
             route().coordinates, 1000.0, station_quality="verified"
